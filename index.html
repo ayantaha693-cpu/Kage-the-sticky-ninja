@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kage the Sticky Ninja Pet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #111827;
+      --neon-green: #22c55e;
+      --gel-red: #ef4444;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f3f4f6 0%, #e0f2fe 50%, #dcfce7 100%);
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .game-card {
+      background: #ffffff;
+      border: 3px solid #111827;
+      box-shadow: 0 6px 0 #111827;
+    }
+    .btn-pop {
+      border: 2.5px solid #111827;
+      box-shadow: 0 3px 0 #111827;
+      transition: transform 0.06s linear, box-shadow 0.06s linear;
+    }
+    .btn-pop:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #111827;
+    }
+    .btn-active {
+      background-color: #fde047 !important;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #111827;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 3px solid #111827;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: #f5f5dc;
+    }
+    @media (max-width: 640px) {
+      .canvas-wrap { aspect-ratio: 4 / 3; }
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      border: 2px solid #111827;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.18s linear;
+      will-change: width;
+    }
+    .toast-anim {
+      animation: toastIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes toastIn {
+      from { transform: translateY(-16px) scale(0.92); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-bg { background: rgba(17, 24, 39, 0.78); }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 99px; }
+  </style>
+</head>
+<body class="flex flex-col items-center p-2 sm:p-3">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
+    <div id="toastInner" class="toast-anim bg-amber-300 text-slate-900 font-bold px-4 py-1.5 rounded-full border-2 border-slate-900 shadow text-xs sm:text-sm whitespace-nowrap"></div>
+  </div>
+
+  <div class="w-full max-w-4xl flex flex-col gap-2.5">
+
+    <!-- Header & 6 Full Care Bars -->
+    <header class="game-card rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-full bg-black flex items-center justify-center border-2 border-green-500">
+            <span class="text-lg">🥷</span>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold leading-none">Kage <span class="text-green-600 text-xs sm:text-sm">Sticky Wall Ninja</span></h1>
+            <p id="statusText" class="text-[11px] sm:text-xs text-slate-600 font-semibold">📍 Dammam Corniche • 60 FPS</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="bg-amber-200 border-2 border-slate-900 rounded-full px-2.5 py-0.5 font-bold text-xs sm:text-sm flex items-center gap-1">
+            <span>🪙</span><span id="coinDisplay">120</span>
+          </div>
+          <button id="earpodsBtn" class="btn-pop bg-white rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1" title="Wireless Ear Pods">
+            <span>🎧</span><span id="earpodsLabel" class="hidden sm:inline">Pods Off</span>
+          </button>
+          <button id="muteBtn" class="btn-pop bg-white rounded-full px-2 py-0.5 text-xs font-bold" title="Mute">🔊</button>
+          <button onclick="openGadget('phone')" class="btn-pop bg-indigo-100 rounded-full px-2.5 py-0.5 text-xs font-bold">📱 Phone</button>
+        </div>
+      </div>
+
+      <!-- 6 Status Bars -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-x-2 gap-y-1.5">
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>❤️ Fun</span><span id="val-happy">85</span></div>
+          <div class="bar-track"><div id="bar-happy" class="bar-fill bg-rose-500" style="width:85%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>🍔 Food</span><span id="val-hunger">80</span></div>
+          <div class="bar-track"><div id="bar-hunger" class="bar-fill bg-orange-500" style="width:80%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>🥤 Drink</span><span id="val-thirst">80</span></div>
+          <div class="bar-track"><div id="bar-thirst" class="bar-fill bg-cyan-500" style="width:80%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>💩 Potty</span><span id="val-potty">90</span></div>
+          <div class="bar-track"><div id="bar-potty" class="bar-fill bg-amber-600" style="width:90%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>🫧 Clean</span><span id="val-clean">85</span></div>
+          <div class="bar-track"><div id="bar-clean" class="bar-fill bg-sky-500" style="width:85%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] font-bold"><span>⚡ Sleep</span><span id="val-energy">90</span></div>
+          <div class="bar-track"><div id="bar-energy" class="bar-fill bg-emerald-500" style="width:90%"></div></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 60 FPS Canvas Stage -->
+    <main class="game-card rounded-2xl p-2 sm:p-2.5 flex flex-col gap-2">
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+
+        <!-- Hint Pill -->
+        <div id="stageHint" class="absolute top-2 left-2 bg-white/95 border-2 border-slate-900 rounded-full px-2.5 py-0.5 text-[11px] font-bold pointer-events-none">
+          👋 Drag Kage to stick him on the wall! Tap to pet!
+        </div>
+
+        <!-- Room-specific quick buttons overlaid on canvas -->
+        <div id="wallSleepWrap" class="absolute bottom-2 right-2 flex gap-1.5">
+          <button id="wallSleepBtn" class="btn-pop bg-green-300 px-3 py-1 rounded-xl text-xs font-bold">
+            🧗 Wall Sleep
+          </button>
+        </div>
+
+        <div id="washControls" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 bg-white p-1 rounded-xl border-2 border-slate-900">
+          <button id="toolSoap" class="btn-pop btn-active bg-pink-200 px-3 py-1 rounded-lg text-xs font-bold">🧼 Soap</button>
+          <button id="toolWater" class="btn-pop bg-sky-200 px-3 py-1 rounded-lg text-xs font-bold">🚿 Water</button>
+          <button id="resetDirtBtn" class="btn-pop bg-amber-100 px-2.5 py-1 rounded-lg text-xs font-bold">Mud</button>
+        </div>
+
+        <div id="pottyControls" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
+          <button id="doPooBtn" class="btn-pop bg-amber-400 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold">💩 Go Poo</button>
+          <button id="flushBtn" class="btn-pop bg-sky-300 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold">🚽 Flush (+5 🪙)</button>
+        </div>
+
+        <div id="bikeControls" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
+          <button id="bikeJumpBtn" class="btn-pop bg-amber-300 px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold">⬆️ JUMP</button>
+        </div>
+        <div id="bikeScoreBadge" class="hidden absolute top-2 right-2 bg-slate-900 text-amber-300 border-2 border-white rounded-full px-2.5 py-0.5 text-xs font-bold">
+          🪙 +<span id="bikeRunCoins">0</span> | <span id="bikeDist">0</span>m
+        </div>
+      </div>
+
+      <!-- 7 Room Tabs -->
+      <nav class="grid grid-cols-7 gap-1 sm:gap-1.5">
+        <button data-room="wall" class="room-tab btn-pop btn-active bg-green-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🧗</span><span>Wall</span>
+        </button>
+        <button data-room="kitchen" class="room-tab btn-pop bg-orange-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🍔</span><span>Eat</span>
+        </button>
+        <button data-room="potty" class="room-tab btn-pop bg-amber-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🚽</span><span>Poo</span>
+        </button>
+        <button data-room="wash" class="room-tab btn-pop bg-sky-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🫧</span><span>Wash</span>
+        </button>
+        <button data-room="lounge" class="room-tab btn-pop bg-violet-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🎮</span><span>PS4</span>
+        </button>
+        <button data-room="bike" class="room-tab btn-pop bg-emerald-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">🚲</span><span>Bike</span>
+        </button>
+        <button data-room="travel" class="room-tab btn-pop bg-rose-100 py-1.5 rounded-xl flex flex-col items-center text-[10px] sm:text-xs font-bold">
+          <span class="text-base sm:text-lg">✈️</span><span>Shop</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Context Bottom Panel -->
+    <section class="game-card rounded-2xl p-2.5 sm:p-3">
+      <!-- Wall Panel -->
+      <div id="panel-wall" class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm">
+          <b>Sticky Wall Bedroom 🧗</b> — Drag Kage anywhere on the wall to make him stick in his iconic X-pose, or tap <b>Wall Sleep</b>!
+        </div>
+        <button onclick="openBigShop('clothes')" class="btn-pop bg-green-200 px-3 py-1 rounded-xl text-xs font-bold">👕 Customize Kage</button>
+      </div>
+
+      <!-- Kitchen / Pantry Panel -->
+      <div id="panel-kitchen" class="hidden flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <b class="text-xs sm:text-sm">Kage's Pantry (Tap food or drink to feed him!)</b>
+          <button onclick="openBigShop('food')" class="btn-pop bg-orange-200 px-3 py-1 rounded-xl text-xs font-bold">🛒 Buy More Food</button>
+        </div>
+        <div id="pantryGrid" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Potty Panel -->
+      <div id="panel-potty" class="hidden flex items-center justify-between gap-2 text-xs sm:text-sm">
+        <div><b>Ninja Toilet 🚽</b> — Tap <b>Go Poo</b> when Kage's Potty bar is low, then <b>Flush</b> to earn bonus coins!</div>
+      </div>
+
+      <!-- Wash Panel -->
+      <div id="panel-wash" class="hidden flex items-center justify-between gap-2 text-xs sm:text-sm">
+        <div><b>Sticky Gel Hand Wash 🧼</b> — Scrub dirt off Kage's translucent red gel hands with Soap, then rinse with Water!</div>
+      </div>
+
+      <!-- PS4 Lounge Panel -->
+      <div id="panel-lounge" class="hidden flex flex-col gap-2">
+        <b class="text-xs sm:text-sm">PS4 Pro Gaming Lounge (60 FPS Upgraded!)</b>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="openGadget('gta5')" class="btn-pop bg-slate-900 text-white p-2 rounded-xl flex flex-col items-center gap-0.5">
+            <span class="text-xl">🚗</span>
+            <span class="text-xs font-bold">PS4: GTA 5</span>
+            <span class="text-[10px] text-emerald-300">Nitro + Sirens</span>
+          </button>
+          <button onclick="openGadget('rdr2')" class="btn-pop bg-amber-800 text-white p-2 rounded-xl flex flex-col items-center gap-0.5">
+            <span class="text-xl">🤠</span>
+            <span class="text-xs font-bold">PS4: RDR 2</span>
+            <span class="text-[10px] text-amber-200">Horse Run</span>
+          </button>
+          <button onclick="openGadget('3ds')" class="btn-pop bg-sky-600 text-white p-2 rounded-xl flex flex-col items-center gap-0.5">
+            <span class="text-xl">🪽</span>
+            <span class="text-xs font-bold">Nintendo 3DS</span>
+            <span class="text-[10px] text-sky-100">Flappy Ninja</span>
+          </button>
+          <button onclick="openGadget('sup')" class="btn-pop bg-red-600 text-white p-2 rounded-xl flex flex-col items-center gap-0.5">
+            <span class="text-xl">🧱</span>
+            <span class="text-xs font-bold">SUP 400-in-1</span>
+            <span class="text-[10px] text-yellow-200">Brick Breaker</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bike Panel -->
+      <div id="panel-bike" class="hidden flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm"><b>Bicycle Trail 🚲</b> — Riding through <b id="bikeLocName">Dammam Corniche</b>!</div>
+        <button id="bikeStartBtn" class="btn-pop bg-emerald-400 px-4 py-1.5 rounded-xl text-xs font-bold">▶️ Start Ride</button>
+      </div>
+
+      <!-- Travel & Big Shop Quick Panel -->
+      <div id="panel-travel" class="hidden flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <b class="text-xs sm:text-sm">World Travel & Mega Shop 🌍</b>
+          <button onclick="openBigShop('food')" class="btn-pop bg-amber-300 px-3 py-1 rounded-xl text-xs font-bold">🛍️ Open BIG SHOP</button>
+        </div>
+        <div id="travelGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BIG SHOP MODAL -->
+  <div id="bigShopModal" class="hidden fixed inset-0 z-40 modal-bg flex items-center justify-center p-2 sm:p-4">
+    <div class="game-card rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 text-white">
+        <h3 class="font-bold text-base sm:text-lg">🛍️ Kage's MEGA Shop</h3>
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-300 text-slate-900 px-2.5 py-0.5 rounded-full text-xs font-bold">🪙 <span id="shopCoins">0</span></span>
+          <button onclick="closeBigShop()" class="bg-red-500 text-white font-bold w-7 h-7 rounded-full border-2 border-white">✕</button>
+        </div>
+      </div>
+      <div class="flex gap-1.5 p-2 bg-slate-100 border-b-2 border-slate-900">
+        <button onclick="setShopTab('food')" id="stab-food" class="btn-pop btn-active bg-orange-200 flex-1 py-1.5 rounded-xl text-xs sm:text-sm font-bold">🍔 Food (10)</button>
+        <button onclick="setShopTab('drinks')" id="stab-drinks" class="btn-pop bg-cyan-200 flex-1 py-1.5 rounded-xl text-xs sm:text-sm font-bold">🥤 Drinks (8)</button>
+        <button onclick="setShopTab('clothes')" id="stab-clothes" class="btn-pop bg-green-200 flex-1 py-1.5 rounded-xl text-xs sm:text-sm font-bold">👕 Clothes & Colors</button>
+      </div>
+      <div id="bigShopGrid" class="p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- GADGET / MINI-GAME & PHONE MODAL -->
+  <div id="gadgetModal" class="hidden fixed inset-0 z-40 modal-bg flex items-center justify-center p-2 sm:p-4">
+    <div class="game-card rounded-3xl w-full max-w-lg overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <span id="modalIcon" class="text-lg">🎮</span>
+          <h3 id="modalTitle" class="font-bold text-sm sm:text-base">Console</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="modalScoreBadge" class="bg-amber-300 text-slate-900 px-2 py-0.5 rounded-full text-xs font-bold">Score: 0</span>
+          <button onclick="closeGadget()" class="bg-red-500 text-white font-bold w-7 h-7 rounded-full border-2 border-white">✕</button>
+        </div>
+      </div>
+
+      <!-- Mini-Game Canvas -->
+      <div id="modalCanvasWrap" class="p-2.5 bg-slate-100 flex flex-col items-center gap-2">
+        <div class="w-full aspect-[4/3] border-3 border-slate-900 rounded-2xl overflow-hidden bg-slate-900 relative">
+          <canvas id="miniCanvas"></canvas>
+          <div id="miniGameOverlay" class="hidden absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center text-white p-4 text-center gap-2">
+            <p id="miniOverlayTitle" class="text-lg font-bold"></p>
+            <p id="miniOverlaySub" class="text-xs text-slate-200"></p>
+            <button id="miniOverlayBtn" class="btn-pop bg-amber-300 text-slate-900 px-4 py-1.5 rounded-xl text-sm font-bold">Play Again</button>
+          </div>
+        </div>
+        <div id="miniControls" class="flex items-center justify-center gap-2 w-full"></div>
+      </div>
+
+      <!-- Smartphone UI (Chat with Fluffy & Peace!) -->
+      <div id="modalPhoneWrap" class="hidden p-3 bg-indigo-100 flex flex-col items-center">
+        <div class="w-72 sm:w-80 bg-slate-900 rounded-[2rem] p-2.5 border-4 border-slate-700">
+          <div class="bg-white rounded-[1.4rem] overflow-hidden flex flex-col h-[410px]">
+            <div class="bg-slate-900 text-white text-[10px] px-3 py-1 flex justify-between font-bold">
+              <span>NINJA-5G</span><span>KageOS</span><span>🔋 99%</span>
+            </div>
+            <!-- Contact Switcher -->
+            <div class="flex border-b-2 border-slate-200 bg-slate-50 text-xs font-bold">
+              <button onclick="switchContact('fluffy')" id="ctab-fluffy" class="flex-1 py-2 bg-pink-100 text-pink-800">🐱 Fluffy</button>
+              <button onclick="switchContact('peace')" id="ctab-peace" class="flex-1 py-2 text-slate-600">✌️ Peace</button>
+            </div>
+            <!-- Chat History -->
+            <div id="chatLog" class="flex-1 p-2.5 overflow-y-auto flex flex-col gap-1.5 bg-slate-50 text-xs"></div>
+            <!-- Quick Reply Pills -->
+            <div class="flex gap-1 px-2 py-1 bg-white border-t border-slate-200 overflow-x-auto">
+              <button onclick="sendChat('Hi! Wanna play PS4?')" class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">Play PS4?</button>
+              <button onclick="sendChat('Look at me sleeping on the wall!')" class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">Wall sleep!</button>
+              <button onclick="sendChat('Want some shawarma?')" class="bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">Shawarma?</button>
+            </div>
+            <!-- Custom Text Input -->
+            <form onsubmit="event.preventDefault(); sendCustomChat();" class="flex gap-1 p-2 bg-white border-t border-slate-200">
+              <input id="chatInput" type="text" placeholder="Text message..." class="flex-1 border-2 border-slate-300 rounded-full px-3 py-1 text-xs focus:outline-none focus:border-indigo-500" />
+              <button type="submit" class="bg-indigo-600 text-white px-3 py-1 rounded-full text-xs font-bold">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. LIGHTWEIGHT WEB AUDIO SYNTH (Zero-lag SFX + Ear Pods Beats)
+     *************************************************************************/
+    const AudioEngine = (() => {
+      let ctx = null, muted = false, musicTimer = null, beat = 0;
+      const ensure = () => {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+      };
+      const tone = (f, d = 0.09, t = 'sine', v = 0.09, slide = null) => {
+        if (muted) return;
+        ensure();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, ctx.currentTime);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + d);
+        g.gain.setValueAtTime(v, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + d);
+      };
+      const sfx = {
+        pet: () => tone(520, 0.09, 'sine', 0.09, 780),
+        stick: () => tone(190, 0.07, 'triangle', 0.12, 95),
+        coin: () => { tone(900, 0.06, 'triangle', 0.1); setTimeout(() => tone(1350, 0.12, 'triangle', 0.1), 50); },
+        eat: () => { tone(300, 0.06, 'square', 0.05); setTimeout(() => tone(420, 0.07, 'square', 0.05), 80); },
+        flush: () => tone(380, 0.35, 'sawtooth', 0.06, 90),
+        poo: () => tone(180, 0.15, 'sine', 0.1, 75),
+        bubble: () => tone(340 + Math.random() * 350, 0.06, 'sine', 0.05, 820),
+        jump: () => tone(260, 0.11, 'square', 0.05, 560),
+        hit: () => tone(160, 0.18, 'sawtooth', 0.09, 65),
+        buy: () => { tone(523, 0.08, 'triangle', 0.1); setTimeout(() => tone(784, 0.14, 'triangle', 0.1), 70); },
+        click: () => tone(440, 0.04, 'triangle', 0.05)
+      };
+      const mel = [392, 0, 440, 494, 587, 0, 494, 440, 392, 0, 330, 0, 392, 440, 0, 294];
+      return {
+        sfx,
+        toggleMute: () => (muted = !muted),
+        startMusic: () => {
+          clearInterval(musicTimer);
+          ensure();
+          musicTimer = setInterval(() => {
+            if (muted || !state.earpods) return;
+            const n = mel[beat++ % mel.length];
+            if (n) tone(n, 0.16, 'triangle', 0.04);
+          }, 230);
+        },
+        stopMusic: () => clearInterval(musicTimer)
+      };
+    })();
+
+    /*************************************************************************
+     * 2. SHOP CATALOG, TRAVEL LOCATIONS & PERSISTENT STATE
+     *************************************************************************/
+    const SHOP_DATA = {
+      food: [
+        { id: 'f_ramen', name: 'Ramen', icon: '🍜', price: 15, hunger: 32, happy: 10 },
+        { id: 'f_shawarma', name: 'Shawarma', icon: '🌯', price: 18, hunger: 38, happy: 12 },
+        { id: 'f_onigiri', name: 'Onigiri', icon: '🍙', price: 10, hunger: 22, happy: 6 },
+        { id: 'f_sushi', name: 'Sushi Platter', icon: '🍣', price: 28, hunger: 45, happy: 18 },
+        { id: 'f_pizza', name: 'Pizza Slice', icon: '🍕', price: 16, hunger: 30, happy: 14 },
+        { id: 'f_burger', name: 'Burger', icon: '🍔', price: 20, hunger: 36, happy: 12 },
+        { id: 'f_takoyaki', name: 'Takoyaki', icon: '🐙', price: 14, hunger: 26, happy: 10 },
+        { id: 'f_mochi', name: 'Mochi', icon: '🍡', price: 12, hunger: 16, happy: 16 },
+        { id: 'f_ice', name: 'Ice Cream', icon: '🍦', price: 11, hunger: 14, happy: 20 },
+        { id: 'f_bento', name: 'Golden Bento', icon: '🍱', price: 40, hunger: 65, happy: 30 }
+      ],
+      drinks: [
+        { id: 'd_water', name: 'Water', icon: '💧', price: 5, thirst: 28, energy: 6 },
+        { id: 'd_matcha', name: 'Matcha Tea', icon: '🍵', price: 14, thirst: 30, energy: 14 },
+        { id: 'd_mango', name: 'Mango Juice', icon: '🥭', price: 12, thirst: 32, happy: 10 },
+        { id: 'd_cola', name: 'Fizzy Cola', icon: '🥤', price: 10, thirst: 25, happy: 12 },
+        { id: 'd_boba', name: 'Boba Tea', icon: '🧋', price: 18, thirst: 38, happy: 20 },
+        { id: 'd_potion', name: 'Energy Potion', icon: '⚡', price: 25, thirst: 25, energy: 45 },
+        { id: 'd_coffee', name: 'Iced Coffee', icon: '🧊', price: 15, thirst: 24, energy: 30 },
+        { id: 'd_smoothie', name: 'Berry Smoothie', icon: '🫐', price: 16, thirst: 35, happy: 14 }
+      ],
+      clothes: [
+        { id: 'fl_green', name: 'Neon Green Flames', icon: '🟢', price: 0, slot: 'flame', val: '#22c55e' },
+        { id: 'fl_blue', name: 'Cyber Blue Flames', icon: '🔵', price: 45, slot: 'flame', val: '#38bdf8' },
+        { id: 'fl_gold', name: 'Golden Flames', icon: '🟡', price: 75, slot: 'flame', val: '#facc15' },
+        { id: 'fl_purple', name: 'Shadow Purple', icon: '🟣', price: 60, slot: 'flame', val: '#c084fc' },
+        { id: 'fl_red', name: 'Fire Red Flames', icon: '🔴', price: 65, slot: 'flame', val: '#f87171' },
+        { id: 'gb_red', name: 'Red Gel Balls', icon: '🔴', price: 0, slot: 'gel', val: '#ef4444' },
+        { id: 'gb_blue', name: 'Blue Gel Balls', icon: '🔵', price: 40, slot: 'gel', val: '#3b82f6' },
+        { id: 'gb_green', name: 'Slime Gel Balls', icon: '🟢', price: 40, slot: 'gel', val: '#22c55e' },
+        { id: 'gb_gold', name: 'Gold Gel Balls', icon: '✨', price: 80, slot: 'gel', val: '#eab308' },
+        { id: 'acc_none', name: 'No Accessory', icon: '🚫', price: 0, slot: 'acc', val: 'none' },
+        { id: 'acc_shades', name: 'Cyber Shades', icon: '🕶️', price: 50, slot: 'acc', val: 'shades' },
+        { id: 'acc_chain', name: 'Gold Chain', icon: '📿', price: 70, slot: 'acc', val: 'chain' },
+        { id: 'acc_hat', name: 'Samurai Hat', icon: '👒', price: 90, slot: 'acc', val: 'hat' },
+        { id: 'acc_cape', name: 'Royal Cape', icon: '🧣', price: 110, slot: 'acc', val: 'cape' }
+      ]
+    };
+
+    const TRAVEL_LOCS = [
+      { id: 'dammam', name: 'Dammam Corniche', icon: '🌴', price: 0, sky1: '#38bdf8', sky2: '#bae6fd', ground: '#fde68a', prop: '🌴' },
+      { id: 'tokyo', name: 'Tokyo Dojo', icon: '🗼', price: 40, sky1: '#f472b6', sky2: '#fce7f3', ground: '#64748b', prop: '🌸' },
+      { id: 'cairo', name: 'Cairo Pyramids', icon: '🐪', price: 50, sky1: '#fb923c', sky2: '#fed7aa', ground: '#f59e0b', prop: '🔺' },
+      { id: 'snow', name: 'Snowy Mountain', icon: '🏔️', price: 60, sky1: '#60a5fa', sky2: '#dbeafe', ground: '#f8fafc', prop: '🌲' },
+      { id: 'oasis', name: 'Desert Oasis', icon: '🏜️', price: 45, sky1: '#facc15', sky2: '#fef9c3', ground: '#d97706', prop: '🌵' },
+      { id: 'neon', name: 'Neon City', icon: '🌃', price: 80, sky1: '#1e1b4b', sky2: '#4c1d95', ground: '#0f172a', prop: '🏢' }
+    ];
+
+    const DEFAULT_STATE = {
+      coins: 120,
+      happy: 85, hunger: 80, thirst: 80, potty: 90, clean: 85, energy: 90,
+      earpods: false,
+      wallSleep: false,
+      kageX: 0.5, kageY: 0.48,
+      flameColor: '#22c55e',
+      gelColor: '#ef4444',
+      accessory: 'none',
+      ownedClothes: ['fl_green', 'gb_red', 'acc_none'],
+      pantry: { f_ramen: 2, f_shawarma: 1, d_water: 2, d_boba: 1 },
+      location: 'dammam',
+      unlockedLocs: ['dammam'],
+      chats: {
+        fluffy: [{ from: 'fluffy', text: 'Meow! Did you stick to the wall again Kage? 😹' }],
+        peace: [{ from: 'peace', text: 'Peace out bro! Wanna play GTA 5 on PS4? ✌️🎮' }]
+      }
+    };
+
+    let state = { ...DEFAULT_STATE };
+    try {
+      const saved = JSON.parse(localStorage.getItem('kage_sticky_v2'));
+      if (saved) state = { ...DEFAULT_STATE, ...saved, pantry: { ...DEFAULT_STATE.pantry, ...(saved.pantry || {}) }, chats: { ...DEFAULT_STATE.chats, ...(saved.chats || {}) } };
+    } catch (e) {}
+
+    let saveTimer = null;
+    function saveState() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try { localStorage.setItem('kage_sticky_v2', JSON.stringify(state)); } catch (e) {}
+      }, 250);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast'), inner = document.getElementById('toastInner');
+      inner.textContent = msg;
+      t.classList.remove('hidden');
+      inner.classList.remove('toast-anim'); void inner.offsetWidth; inner.classList.add('toast-anim');
+      clearTimeout(window._tT);
+      window._tT = setTimeout(() => t.classList.add('hidden'), 1900);
+    }
+
+    function updateHUD() {
+      ['happy', 'hunger', 'thirst', 'potty', 'clean', 'energy'].forEach(k => {
+        state[k] = Math.max(0, Math.min(100, state[k]));
+        const v = Math.round(state[k]);
+        document.getElementById('val-' + k).textContent = v;
+        document.getElementById('bar-' + k).style.width = v + '%';
+      });
+      document.getElementById('coinDisplay').textContent = state.coins;
+      document.getElementById('shopCoins').textContent = state.coins;
+      document.getElementById('earpodsLabel').textContent = state.earpods ? 'Pods On' : 'Pods Off';
+      document.getElementById('earpodsBtn').classList.toggle('bg-indigo-200', state.earpods);
+      document.getElementById('wallSleepBtn').textContent = state.wallSleep ? '☀️ Wake Up' : '🧗 Wall Sleep';
+      const loc = TRAVEL_LOCS.find(l => l.id === state.location) || TRAVEL_LOCS[0];
+      document.getElementById('statusText').textContent = `${loc.icon} ${loc.name} • 60 FPS`;
+      document.getElementById('bikeLocName').textContent = loc.name;
+    }
+
+    /*************************************************************************
+     * 3. DRAWING KAGE (EXACTLY MATCHING THE STICKY WALL-CLIMBER TOY PHOTO!)
+     *************************************************************************/
+    function drawGelBall(c, x, y, r, color) {
+      // Translucent sticky gel ball with bright specular highlight
+      c.save();
+      c.fillStyle = color;
+      c.globalAlpha = 0.86;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(255,255,255,0.45)';
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.3, r * 0.32, r * 0.18, -0.6, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    function drawFlameWisp(c, x, y, w, h, color, flip = 1) {
+      c.save();
+      c.translate(x, y);
+      c.scale(flip, 1);
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(0, h);
+      c.quadraticCurveTo(-w, h * 0.3, -w * 0.2, 0);
+      c.quadraticCurveTo(w * 0.2, h * 0.45, w * 0.45, h * 0.15);
+      c.quadraticCurveTo(w * 0.85, h * 0.5, w * 0.35, h);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+
+    function drawKage(c, x, y, scale = 1, pose = 'wall', t = 0) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+
+      const breath = pose === 'sleep' ? Math.sin(t * 2) * 1.5 : Math.sin(t * 4) * 2.2;
+      const spread = (pose === 'wall' || pose === 'sleep') ? 1 : 0.7;
+
+      // Soft wall contact shadow
+      c.fillStyle = 'rgba(17, 24, 39, 0.22)';
+      c.beginPath();
+      c.ellipse(6, 12, 34 * spread, 44, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Royal Cape behind body if equipped
+      if (state.accessory === 'cape') {
+        c.fillStyle = '#dc2626';
+        c.beginPath();
+        c.moveTo(-14, -18); c.lineTo(14, -18); c.lineTo(28, 36); c.lineTo(-28, 36);
+        c.closePath(); c.fill();
+      }
+
+      c.translate(0, breath);
+
+      // Arms (X-pose reaching up/out like the photo)
+      const armX = 36 * spread, armY = -44;
+      c.strokeStyle = '#0a0a0c';
+      c.lineWidth = 14;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-8, -12); c.lineTo(-armX, armY); c.stroke();
+      c.beginPath(); c.moveTo(8, -12); c.lineTo(armX, armY); c.stroke();
+
+      // Legs (X-pose spread down/out)
+      const legX = 32 * spread, legY = 46;
+      c.lineWidth = 15;
+      c.beginPath(); c.moveTo(-7, 16); c.lineTo(-legX, legY); c.stroke();
+      c.beginPath(); c.moveTo(7, 16); c.lineTo(legX, legY); c.stroke();
+
+      // Glossy Jet-Black Torso
+      c.fillStyle = '#0a0a0c';
+      c.beginPath();
+      c.roundRect(-14, -18, 28, 38, 12);
+      c.fill();
+
+      // Neon-Green Flame Patterns on Chest, Waist, Arms & Legs!
+      const fc = state.flameColor;
+      drawFlameWisp(c, -6, 16, 8, 18, fc, 1);
+      drawFlameWisp(c, 5, 16, 8, 22, fc, -1);
+      drawFlameWisp(c, 0, 18, 6, 14, fc, 1);
+      // Arm flames
+      c.save(); c.translate(-22, -28); c.rotate(-0.65); drawFlameWisp(c, 0, 6, 5, 14, fc, 1); c.restore();
+      c.save(); c.translate(22, -28); c.rotate(0.65); drawFlameWisp(c, 0, 6, 5, 14, fc, -1); c.restore();
+      // Leg flames
+      c.save(); c.translate(-18, 30); c.rotate(0.6); drawFlameWisp(c, 0, 8, 5, 16, fc, 1); c.restore();
+      c.save(); c.translate(18, 30); c.rotate(-0.6); drawFlameWisp(c, 0, 8, 5, 16, fc, -1); c.restore();
+      // Green waist belt band
+      c.fillStyle = fc;
+      c.beginPath(); c.roundRect(-14, 14, 28, 6, 3); c.fill();
+
+      // Glossy highlight strip on black torso
+      c.fillStyle = 'rgba(255,255,255,0.16)';
+      c.beginPath(); c.ellipse(-6, -6, 3, 10, -0.15, 0, Math.PI * 2); c.fill();
+
+      // Wrist cuffs
+      c.fillStyle = '#1f2937';
+      c.beginPath(); c.arc(-armX * 0.9, armY * 0.9, 8.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(armX * 0.9, armY * 0.9, 8.5, 0, Math.PI * 2); c.fill();
+
+      // Translucent Bright Red Sticky Gel Balls on BOTH hands & BOTH feet!
+      drawGelBall(c, -armX, armY - 4, 12.5, state.gelColor);
+      drawGelBall(c, armX, armY - 4, 12.5, state.gelColor);
+      drawGelBall(c, -legX, legY + 3, 9.5, state.gelColor);
+      drawGelBall(c, legX, legY + 3, 9.5, state.gelColor);
+
+      // Gold Chain if equipped
+      if (state.accessory === 'chain') {
+        c.strokeStyle = '#facc15';
+        c.lineWidth = 3.5;
+        c.beginPath(); c.arc(0, -14, 11, 0.2, Math.PI - 0.2); c.stroke();
+      }
+
+      // Glossy Black Ninja Head
+      c.fillStyle = '#0a0a0c';
+      c.beginPath(); c.arc(0, -28, 17, 0, Math.PI * 2); c.fill();
+      // Subtle top gloss
+      c.fillStyle = 'rgba(255,255,255,0.22)';
+      c.beginPath(); c.ellipse(-6, -37, 5, 2.5, -0.5, 0, Math.PI * 2); c.fill();
+
+      // Tiny pale-grey chin/mouth patch with green dot (just like the photo!)
+      c.fillStyle = '#cbd5e1';
+      c.beginPath(); c.ellipse(0, -21, 7.5, 4.5, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = fc;
+      c.beginPath(); c.arc(0, -20.5, 2.4, 0, Math.PI * 2); c.fill();
+
+      // Green Glowing Eyes (or sleeping closed eyes)
+      if (pose === 'sleep') {
+        c.strokeStyle = fc; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(-9, -28); c.lineTo(-3, -28); c.stroke();
+        c.beginPath(); c.moveTo(3, -28); c.lineTo(9, -28); c.stroke();
+      } else {
+        c.fillStyle = fc;
+        c.beginPath(); c.ellipse(-6, -28.5, 4.2, 2.4, -0.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(6, -28.5, 4.2, 2.4, 0.2, 0, Math.PI * 2); c.fill();
+      }
+
+      // Cyber Shades
+      if (state.accessory === 'shades') {
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 1.5;
+        c.fillRect(-13, -32, 11, 6); c.strokeRect(-13, -32, 11, 6);
+        c.fillRect(2, -32, 11, 6); c.strokeRect(2, -32, 11, 6);
+      }
+
+      // Samurai Hat
+      if (state.accessory === 'hat') {
+        c.fillStyle = '#d97706';
+        c.strokeStyle = '#78350f';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(-26, -38); c.lineTo(0, -54); c.lineTo(26, -38);
+        c.closePath(); c.fill(); c.stroke();
+      }
+
+      // Wireless Ear Pods
+      if (state.earpods) {
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = '#334155';
+        c.lineWidth = 1.5;
+        [-17, 17].forEach(ex => {
+          c.beginPath(); c.arc(ex, -27, 4, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillRect(ex - 1.5, -25, 3, 7);
+        });
+      }
+
+      c.restore();
+    }
+
+    /*************************************************************************
+     * 4. MAIN 60 FPS CANVAS LOOP & ROOMS
+     *************************************************************************/
+    const mainCanvas = document.getElementById('mainCanvas');
+    const ctx = mainCanvas.getContext('2d');
+    let cw = 800, ch = 500, currentRoom = 'wall', animTime = 0, lastTs = 0;
+    let particles = [], draggingKage = false, pointerDown = false, pPos = { x: 0, y: 0 };
+    let washTool = 'soap', dirtSpots = [], pooCount = 0;
+
+    function resetDirt() {
+      dirtSpots = [];
+      for (let i = 0; i < 8; i++) {
+        dirtSpots.push({ side: i < 4 ? -1 : 1, ox: (Math.random() - 0.5) * 32, oy: (Math.random() - 0.5) * 32, r: 9 + Math.random() * 6, a: 0.9 });
+      }
+      state.clean = Math.max(25, state.clean - 30);
+      updateHUD();
+    }
+    resetDirt();
+
+    const bike = { running: false, y: 0, vy: 0, groundY: 0, scroll: 0, speed: 340, dist: 0, runCoins: 0, obs: [], coins: [], over: false };
+
+    function resizeMain() {
+      const r = mainCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = r.width; ch = r.height;
+      mainCanvas.width = cw * dpr; mainCanvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bike.groundY = ch * 0.78;
+    }
+    window.addEventListener('resize', resizeMain);
+
+    function spawnP(x, y, glyph) {
+      if (particles.length > 40) particles.shift();
+      particles.push({ x, y, vx: (Math.random() - 0.5) * 40, vy: -45 - Math.random() * 50, life: 1, glyph });
+    }
+
+    function switchRoom(room) {
+      currentRoom = room;
+      AudioEngine.sfx.click();
+      document.querySelectorAll('.room-tab').forEach(b => b.classList.toggle('btn-active', b.dataset.room === room));
+      ['wall', 'kitchen', 'potty', 'wash', 'lounge', 'bike', 'travel'].forEach(r => {
+        document.getElementById('panel-' + r).classList.toggle('hidden', r !== room);
+      });
+      document.getElementById('wallSleepWrap').classList.toggle('hidden', room !== 'wall');
+      document.getElementById('washControls').classList.toggle('hidden', room !== 'wash');
+      document.getElementById('pottyControls').classList.toggle('hidden', room !== 'potty');
+      document.getElementById('bikeControls').classList.toggle('hidden', room !== 'bike');
+      document.getElementById('bikeScoreBadge').classList.toggle('hidden', room !== 'bike');
+
+      const hints = {
+        wall: '👋 Drag Kage to stick him on the wall! Tap to pet!',
+        kitchen: '🍔 Tap any food or drink below to feed Kage!',
+        potty: '🚽 Help Kage go poo and flush for coins!',
+        wash: '🧼 Scrub Kage’s red gel hands with Soap & Water!',
+        lounge: '🎮 Pick a PS4 / 3DS / SUP game below!',
+        bike: '🚲 Tap or Space to jump over obstacles!',
+        travel: '✈️ Travel the world or open the BIG SHOP!'
+      };
+      document.getElementById('stageHint').textContent = hints[room];
+      if (room === 'kitchen') renderPantry();
+      if (room === 'travel') renderTravel();
+      if (room !== 'bike') bike.running = false;
+    }
+
+    document.querySelectorAll('.room-tab').forEach(b => b.addEventListener('click', () => switchRoom(b.dataset.room)));
+    document.getElementById('wallSleepBtn').addEventListener('click', () => {
+      state.wallSleep = !state.wallSleep;
+      AudioEngine.sfx.stick();
+      showToast(state.wallSleep ? '🧗 Kage stuck to the wall for a nap! Zzz...' : '☀️ Kage woke up!');
+      updateHUD(); saveState();
+    });
+    document.getElementById('earpodsBtn').addEventListener('click', () => {
+      state.earpods = !state.earpods;
+      if (state.earpods) { AudioEngine.startMusic(); showToast('🎧 Ear Pods ON!'); }
+      else { AudioEngine.stopMusic(); }
+      updateHUD(); saveState();
+    });
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      document.getElementById('muteBtn').textContent = AudioEngine.toggleMute() ? '🔇' : '🔊';
+    });
+    document.getElementById('toolSoap').addEventListener('click', () => {
+      washTool = 'soap';
+      document.getElementById('toolSoap').classList.add('btn-active');
+      document.getElementById('toolWater').classList.remove('btn-active');
+    });
+    document.getElementById('toolWater').addEventListener('click', () => {
+      washTool = 'water';
+      document.getElementById('toolWater').classList.add('btn-active');
+      document.getElementById('toolSoap').classList.remove('btn-active');
+    });
+    document.getElementById('resetDirtBtn').addEventListener('click', resetDirt);
+    document.getElementById('doPooBtn').addEventListener('click', () => {
+      pooCount++;
+      state.potty = 100;
+      state.clean = Math.max(0, state.clean - 8);
+      AudioEngine.sfx.poo();
+      spawnP(cw * 0.5, ch * 0.65, '💩');
+      showToast('Phew! Now flush the toilet! 🚽');
+      updateHUD(); saveState();
+    });
+    document.getElementById('flushBtn').addEventListener('click', () => {
+      AudioEngine.sfx.flush();
+      if (pooCount > 0) {
+        pooCount = 0;
+        state.coins += 5;
+        state.happy = Math.min(100, state.happy + 6);
+        showToast('🚽 Sparkling flush! +5 Coins!');
+      } else {
+        showToast('🚽 Whoosh!');
+      }
+      updateHUD(); saveState();
+    });
+
+    // Pointer handling for Wall dragging, petting, washing, bike jump
+    function getPos(e) {
+      const r = mainCanvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    mainCanvas.addEventListener('pointerdown', (e) => {
+      pointerDown = true; pPos = getPos(e);
+      if (currentRoom === 'wall') {
+        const kx = state.kageX * cw, ky = state.kageY * ch;
+        if (Math.hypot(pPos.x - kx, pPos.y - ky) < 65) {
+          draggingKage = true;
+          state.happy = Math.min(100, state.happy + 2);
+          spawnP(pPos.x, pPos.y - 20, '❤️');
+          AudioEngine.sfx.pet();
+          updateHUD();
+        }
+      } else if (currentRoom === 'bike') {
+        bikeJump();
+      }
+    });
+    mainCanvas.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+      pPos = getPos(e);
+      if (currentRoom === 'wall' && draggingKage) {
+        state.kageX = Math.max(0.14, Math.min(0.86, pPos.x / cw));
+        state.kageY = Math.max(0.22, Math.min(0.76, pPos.y / ch));
+      } else if (currentRoom === 'wash') {
+        if (Math.random() < 0.35) spawnP(pPos.x, pPos.y, washTool === 'soap' ? '🫧' : '💧');
+        dirtSpots.forEach(d => {
+          const dx = (d.side < 0 ? cw * 0.36 : cw * 0.64) + d.ox;
+          const dy = ch * 0.56 + d.oy;
+          if (Math.hypot(pPos.x - dx, pPos.y - dy) < 42 && d.a > 0) {
+            d.a = Math.max(0, d.a - (washTool === 'soap' ? 0.14 : 0.08));
+          }
+        });
+        if (dirtSpots.every(d => d.a <= 0.05) && state.clean < 100) {
+          state.clean = 100; state.coins += 10;
+          AudioEngine.sfx.coin();
+          showToast('✨ Gel hands sparkling clean! +10 Coins!');
+          updateHUD(); saveState();
+        }
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      if (draggingKage) { draggingKage = false; AudioEngine.sfx.stick(); saveState(); }
+      pointerDown = false;
+    });
+
+    // Bike controls
+    function startBike() {
+      bike.running = true; bike.over = false; bike.y = 0; bike.vy = 0; bike.dist = 0; bike.runCoins = 0; bike.obs = []; bike.coins = [];
+      AudioEngine.sfx.click();
+    }
+    function bikeJump() {
+      if (!bike.running) { startBike(); return; }
+      if (bike.y >= 0) { bike.vy = -490; AudioEngine.sfx.jump(); }
+    }
+    document.getElementById('bikeStartBtn').addEventListener('click', startBike);
+    document.getElementById('bikeJumpBtn').addEventListener('click', bikeJump);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && currentRoom === 'bike' && document.getElementById('gadgetModal').classList.contains('hidden')) {
+        e.preventDefault(); bikeJump();
+      }
+    });
+
+    function renderMain(dt) {
+      animTime += dt;
+      // Gentle stat decay & wall sleep recovery
+      if (state.wallSleep) {
+        state.energy = Math.min(100, state.energy + dt * 5.5);
+        if (Math.random() < dt * 1.4) spawnP(state.kageX * cw + 26, state.kageY * ch - 36, '💤');
+      } else {
+        state.hunger -= dt * 0.25;
+        state.thirst -= dt * 0.3;
+        state.potty -= dt * 0.2;
+      }
+
+      if (currentRoom === 'wall') {
+        // Warm cream wall just like the photo!
+        ctx.fillStyle = '#f5f2e6';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#e7e2cf';
+        ctx.fillRect(0, ch * 0.88, cw, ch * 0.12);
+        drawKage(ctx, state.kageX * cw, state.kageY * ch, Math.min(cw, ch) / 260, state.wallSleep ? 'sleep' : 'wall', animTime);
+      } else if (currentRoom === 'kitchen') {
+        ctx.fillStyle = '#ffedd5'; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#fed7aa'; ctx.fillRect(0, ch * 0.72, cw, ch * 0.28);
+        drawKage(ctx, cw * 0.5, ch * 0.54, Math.min(cw, ch) / 270, 'sit', animTime);
+      } else if (currentRoom === 'potty') {
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(cw * 0.36, ch * 0.52, cw * 0.28, ch * 0.32, 22); ctx.fill(); ctx.stroke();
+        drawKage(ctx, cw * 0.5, ch * 0.44, Math.min(cw, ch) / 310, 'sit', animTime);
+        if (pooCount > 0) { ctx.font = '32px serif'; ctx.fillText('💩', cw * 0.5 - 16, ch * 0.68); }
+      } else if (currentRoom === 'wash') {
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(cw * 0.2, ch * 0.46, cw * 0.6, ch * 0.36, 26); ctx.fill(); ctx.stroke();
+        // Kage's iconic red sticky gel hands!
+        [cw * 0.36, cw * 0.64].forEach(hx => drawGelBall(ctx, hx, ch * 0.56, 36, state.gelColor));
+        dirtSpots.forEach(d => {
+          if (d.a <= 0) return;
+          ctx.fillStyle = `rgba(120,53,15,${d.a})`;
+          ctx.beginPath(); ctx.arc((d.side < 0 ? cw * 0.36 : cw * 0.64) + d.ox, ch * 0.56 + d.oy, d.r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (currentRoom === 'lounge') {
+        ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(cw * 0.24, ch * 0.1, cw * 0.52, ch * 0.38, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(cw * 0.26, ch * 0.13, cw * 0.48, ch * 0.32);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('PS4 PRO • 60 FPS READY', cw * 0.5, ch * 0.3); ctx.textAlign = 'left';
+        drawKage(ctx, cw * 0.5, ch * 0.64, Math.min(cw, ch) / 300, 'sit', animTime);
+      } else if (currentRoom === 'bike' || currentRoom === 'travel') {
+        const loc = TRAVEL_LOCS.find(l => l.id === state.location) || TRAVEL_LOCS[0];
+        const g = ctx.createLinearGradient(0, 0, 0, bike.groundY);
+        g.addColorStop(0, loc.sky1); g.addColorStop(1, loc.sky2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, cw, bike.groundY);
+        ctx.fillStyle = loc.ground; ctx.fillRect(0, bike.groundY, cw, ch - bike.groundY);
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, bike.groundY + 14, cw, ch - bike.groundY);
+        ctx.font = '40px serif';
+        for (let i = 0; i < 4; i++) {
+          const px = ((i * 220 - bike.scroll * 0.5) % (cw + 120) + (cw + 120)) % (cw + 120) - 60;
+          ctx.fillText(loc.prop, px, bike.groundY + 6);
+        }
+        if (currentRoom === 'bike' && bike.running) {
+          bike.scroll += bike.speed * dt;
+          bike.dist += dt * 14;
+          bike.vy += 1250 * dt;
+          bike.y += bike.vy * dt;
+          if (bike.y > 0) { bike.y = 0; bike.vy = 0; }
+          if (Math.random() < dt * 0.9 && (bike.obs.length === 0 || bike.obs[bike.obs.length - 1].x < cw - 230)) {
+            bike.obs.push({ x: cw + 30 });
+          }
+          if (Math.random() < dt * 1.4) bike.coins.push({ x: cw + 20, y: bike.groundY - 40 - Math.random() * 75 });
+          const kx = cw * 0.22;
+          for (const o of bike.obs) {
+            o.x -= bike.speed * dt;
+            if (Math.abs(o.x - kx) < 24 && Math.abs(bike.y) < 28) {
+              bike.running = false; bike.over = true; AudioEngine.sfx.hit();
+              showToast(`Bump! Earned +${bike.runCoins} coins!`);
+            }
+          }
+          bike.obs = bike.obs.filter(o => o.x > -50);
+          bike.coins = bike.coins.filter(c => {
+            c.x -= bike.speed * dt;
+            if (Math.hypot(c.x - kx, c.y - (bike.groundY + bike.y - 26)) < 40) {
+              bike.runCoins += 2; state.coins += 2; AudioEngine.sfx.coin(); return false;
+            }
+            return c.x > -30;
+          });
+          document.getElementById('bikeRunCoins').textContent = bike.runCoins;
+          document.getElementById('bikeDist').textContent = Math.floor(bike.dist);
+        }
+        ctx.font = '30px serif';
+        bike.obs.forEach(o => ctx.fillText('🪨', o.x - 15, bike.groundY + 12));
+        ctx.font = '24px serif';
+        bike.coins.forEach(c => ctx.fillText('🪙', c.x - 12, c.y + 8));
+        const bx = cw * 0.22, by = bike.groundY + bike.y;
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(bx - 22, by + 2, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx + 22, by + 2, 16, 0, Math.PI * 2); ctx.stroke();
+        drawKage(ctx, bx, by - 36, 0.56, 'sit', animTime);
+      }
+
+      // Particles
+      particles.forEach(p => {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.1;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.font = '22px serif';
+        ctx.fillText(p.glyph, p.x, p.y); ctx.restore();
+      });
+      particles = particles.filter(p => p.life > 0);
+    }
+
+    function masterLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      renderMain(dt);
+      if (Math.random() < 0.08) updateHUD();
+      requestAnimationFrame(masterLoop);
+    }
+
+    /*************************************************************************
+     * 5. PANTRY, TRAVEL & BIG SHOP
+     *************************************************************************/
+    function renderPantry() {
+      const box = document.getElementById('pantryGrid');
+      box.innerHTML = '';
+      const all = [...SHOP_DATA.food, ...SHOP_DATA.drinks];
+      let any = false;
+      all.forEach(it => {
+        const qty = state.pantry[it.id] || 0;
+        if (qty <= 0) return;
+        any = true;
+        const b = document.createElement('button');
+        b.className = 'btn-pop bg-white px-3 py-1.5 rounded-xl flex items-center gap-1.5 shrink-0 text-xs font-bold';
+        b.innerHTML = `<span class="text-lg">${it.icon}</span><span>${it.name}</span><span class="bg-amber-200 px-1.5 rounded-full">x${qty}</span>`;
+        b.onclick = () => {
+          state.pantry[it.id]--;
+          if (it.hunger) state.hunger += it.hunger;
+          if (it.thirst) state.thirst += it.thirst;
+          if (it.happy) state.happy += it.happy;
+          if (it.energy) state.energy += it.energy;
+          AudioEngine.sfx.eat();
+          spawnP(cw * 0.5, ch * 0.45, it.icon);
+          showToast(`Yum! Kage enjoyed ${it.name}!`);
+          updateHUD(); saveState(); renderPantry();
+        };
+        box.appendChild(b);
+      });
+      if (!any) box.innerHTML = `<span class="text-xs text-slate-500">Pantry empty! Tap "Buy More Food" to stock up!</span>`;
+    }
+
+    function renderTravel() {
+      const box = document.getElementById('travelGrid');
+      box.innerHTML = '';
+      TRAVEL_LOCS.forEach(loc => {
+        const unlocked = state.unlockedLocs.includes(loc.id);
+        const active = state.location === loc.id;
+        const b = document.createElement('button');
+        b.className = `btn-pop p-2 rounded-xl flex items-center gap-2 text-left text-xs font-bold ${active ? 'bg-amber-200' : unlocked ? 'bg-white' : 'bg-slate-100'}`;
+        b.innerHTML = `<span class="text-xl">${loc.icon}</span><div><div>${loc.name}</div><div class="text-[10px] text-slate-600">${active ? 'Here Now' : unlocked ? 'Travel Free' : '🪙 ' + loc.price}</div></div>`;
+        b.onclick = () => {
+          if (!unlocked) {
+            if (state.coins < loc.price) { showToast('Need more coins!'); return; }
+            state.coins -= loc.price;
+            state.unlockedLocs.push(loc.id);
+            AudioEngine.sfx.buy();
+          } else { AudioEngine.sfx.click(); }
+          state.location = loc.id;
+          showToast(`✈️ Traveled to ${loc.name}!`);
+          updateHUD(); saveState(); renderTravel();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    let currentShopTab = 'food';
+    function openBigShop(tab = 'food') {
+      document.getElementById('bigShopModal').classList.remove('hidden');
+      setShopTab(tab);
+    }
+    function closeBigShop() { document.getElementById('bigShopModal').classList.add('hidden'); if (currentRoom === 'kitchen') renderPantry(); }
+    function setShopTab(tab) {
+      currentShopTab = tab;
+      ['food', 'drinks', 'clothes'].forEach(t => document.getElementById('stab-' + t).classList.toggle('btn-active', t === tab));
+      const grid = document.getElementById('bigShopGrid');
+      grid.innerHTML = '';
+      SHOP_DATA[tab].forEach(it => {
+        const isCloth = tab === 'clothes';
+        const owned = isCloth && state.ownedClothes.includes(it.id);
+        const equipped = isCloth && ((it.slot === 'flame' && state.flameColor === it.val) || (it.slot === 'gel' && state.gelColor === it.val) || (it.slot === 'acc' && state.accessory === it.val));
+        const card = document.createElement('button');
+        card.className = `btn-pop p-2.5 rounded-2xl flex flex-col items-center gap-1 text-center ${equipped ? 'bg-amber-200' : 'bg-white'}`;
+        card.innerHTML = `<span class="text-2xl">${it.icon}</span><span class="text-xs font-bold leading-tight">${it.name}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100">${equipped ? 'Equipped' : owned ? 'Equip' : '🪙 ' + it.price}</span>`;
+        card.onclick = () => {
+          if (isCloth) {
+            if (!owned) {
+              if (state.coins < it.price) { showToast('Need more coins!'); return; }
+              state.coins -= it.price; state.ownedClothes.push(it.id); AudioEngine.sfx.buy();
+            }
+            if (it.slot === 'flame') state.flameColor = it.val;
+            if (it.slot === 'gel') state.gelColor = it.val;
+            if (it.slot === 'acc') state.accessory = it.val;
+            showToast(`Equipped ${it.name}!`);
+          } else {
+            if (state.coins < it.price) { showToast('Need more coins!'); return; }
+            state.coins -= it.price;
+            state.pantry[it.id] = (state.pantry[it.id] || 0) + 1;
+            AudioEngine.sfx.buy();
+            showToast(`Bought ${it.name}! Added to Pantry!`);
+          }
+          updateHUD(); saveState(); setShopTab(tab);
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    /*************************************************************************
+     * 6. UPGRADED 60 FPS MINI-GAMES & SMARTPHONE (FLUFFY & PEACE!)
+     *************************************************************************/
+    const miniCanvas = document.getElementById('miniCanvas');
+    const mctx = miniCanvas.getContext('2d');
+    let miniRaf = null, activeGadget = null, miniScore = 0, ms = {};
+
+    function openGadget(id) {
+      activeGadget = id;
+      AudioEngine.sfx.click();
+      document.getElementById('gadgetModal').classList.remove('hidden');
+      const isPhone = id === 'phone';
+      document.getElementById('modalCanvasWrap').classList.toggle('hidden', isPhone);
+      document.getElementById('modalPhoneWrap').classList.toggle('hidden', !isPhone);
+      document.getElementById('modalScoreBadge').classList.toggle('hidden', isPhone);
+      const titles = { gta5: ['🚗', 'PS4: GTA 5 (Grand Stick Auto)'], rdr2: ['🤠', 'PS4: RDR 2 (Red Stick Redemption)'], '3ds': ['🪽', 'Nintendo 3DS (Flappy Ninja)'], sup: ['🧱', 'SUP 400-in-1 (Brick Breaker)'], phone: ['📱', 'Kage Phone • Fluffy & Peace'] };
+      document.getElementById('modalIcon').textContent = titles[id][0];
+      document.getElementById('modalTitle').textContent = titles[id][1];
+      if (isPhone) { switchContact('fluffy'); return; }
+      const r = miniCanvas.getBoundingClientRect();
+      miniCanvas.width = r.width || 440; miniCanvas.height = r.height || 330;
+      startMini(id);
+    }
+    function closeGadget() {
+      document.getElementById('gadgetModal').classList.add('hidden');
+      cancelAnimationFrame(miniRaf); activeGadget = null;
+    }
+
+    function startMini(id) {
+      cancelAnimationFrame(miniRaf);
+      const w = miniCanvas.width, h = miniCanvas.height;
+      miniScore = 0;
+      document.getElementById('modalScoreBadge').textContent = 'Score: 0';
+      document.getElementById('miniGameOverlay').classList.add('hidden');
+      const ctrl = document.getElementById('miniControls');
+      if (id === 'gta5') {
+        ms = { x: w / 2, dir: 0, nitro: false, cars: [], tick: 0 };
+        ctrl.innerHTML = `<button onpointerdown="ms.dir=-1" onpointerup="ms.dir=0" class="btn-pop bg-white px-5 py-1.5 rounded-xl font-bold">⬅️</button><button onpointerdown="ms.nitro=true" onpointerup="ms.nitro=false" class="btn-pop bg-amber-300 px-4 py-1.5 rounded-xl font-bold text-xs">⚡ NITRO</button><button onpointerdown="ms.dir=1" onpointerup="ms.dir=0" class="btn-pop bg-white px-5 py-1.5 rounded-xl font-bold">➡️</button>`;
+      } else if (id === 'rdr2') {
+        ms = { y: 0, vy: 0, cacti: [], tick: 0 };
+        ctrl.innerHTML = `<button onclick="if(ms.y>=0){ms.vy=-10;AudioEngine.sfx.jump();}" class="btn-pop bg-amber-300 px-6 py-1.5 rounded-xl font-bold text-sm">🐎 JUMP</button>`;
+      } else if (id === '3ds') {
+        ms = { y: h / 2, vy: 0, pipes: [], tick: 0 };
+        ctrl.innerHTML = `<button onclick="ms.vy=-6.2;AudioEngine.sfx.jump();" class="btn-pop bg-sky-300 px-6 py-1.5 rounded-xl font-bold text-sm">🪽 FLAP</button>`;
+      } else if (id === 'sup') {
+        const bricks = [];
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) bricks.push({ x: 24 + c * ((w - 48) / 6), y: 24 + r * 24, w: (w - 48) / 6 - 6, h: 16, alive: true });
+        ms = { px: w / 2, bx: w / 2, by: h - 44, vx: 3.5, vy: -3.5, bricks };
+        ctrl.innerHTML = `<span class="text-xs font-bold text-slate-600">Slide finger/mouse left & right to bounce!</span>`;
+        miniCanvas.onpointermove = (e) => { const r = miniCanvas.getBoundingClientRect(); ms.px = (e.clientX - r.left) * (w / r.width); };
+      }
+
+      const over = () => {
+        AudioEngine.sfx.hit(); state.happy = Math.min(100, state.happy + 8); updateHUD(); saveState();
+        document.getElementById('miniOverlayTitle').textContent = `Score: ${miniScore}!`;
+        document.getElementById('miniOverlaySub').textContent = 'Awesome run! Coins added!';
+        document.getElementById('miniOverlayBtn').onclick = () => startMini(id);
+        document.getElementById('miniGameOverlay').classList.remove('hidden');
+      };
+
+      function tick() {
+        if (!activeGadget) return;
+        ms.tick = (ms.tick || 0) + 1;
+        if (id === 'gta5') {
+          mctx.fillStyle = '#334155'; mctx.fillRect(0, 0, w, h);
+          mctx.fillStyle = '#1e293b'; mctx.fillRect(w * 0.16, 0, w * 0.68, h);
+          // Flashing police siren bar at top
+          mctx.fillStyle = ms.tick % 20 < 10 ? '#ef4444' : '#3b82f6'; mctx.fillRect(w * 0.16, 0, w * 0.68, 6);
+          const spd = ms.nitro ? 8 : 4.5;
+          ms.x = Math.max(w * 0.22, Math.min(w * 0.78, ms.x + ms.dir * 5.5));
+          if (ms.tick % (ms.nitro ? 24 : 38) === 0) ms.cars.push({ x: w * 0.22 + Math.random() * (w * 0.56), y: -30 });
+          mctx.font = '32px serif'; mctx.fillText('🏎️', ms.x - 16, h - 22);
+          for (const c of ms.cars) {
+            c.y += spd; mctx.fillText('🚓', c.x - 16, c.y);
+            if (Math.hypot(c.x - ms.x, c.y - (h - 34)) < 26) return over();
+          }
+          const b = ms.cars.length; ms.cars = ms.cars.filter(c => c.y < h + 30);
+          if (ms.cars.length < b) { miniScore += ms.nitro ? 10 : 5; state.coins += 1; document.getElementById('modalScoreBadge').textContent = 'Score: ' + miniScore; }
+        } else if (id === 'rdr2') {
+          const g = mctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ea580c'); g.addColorStop(0.7, '#fbbf24'); g.addColorStop(0.7, '#451a03'); g.addColorStop(1, '#1c1917');
+          mctx.fillStyle = g; mctx.fillRect(0, 0, w, h);
+          ms.vy += 0.52; ms.y = Math.min(0, ms.y + ms.vy);
+          if (ms.tick % 70 === 0) ms.cacti.push(w + 25);
+          mctx.font = '36px serif'; mctx.fillText('🐎', 60, h * 0.7 + ms.y);
+          for (let i = 0; i < ms.cacti.length; i++) {
+            ms.cacti[i] -= 4.5; mctx.fillText('🌵', ms.cacti[i], h * 0.7);
+            if (Math.abs(ms.cacti[i] - 60) < 24 && Math.abs(ms.y) < 24) return over();
+          }
+          const b = ms.cacti.length; ms.cacti = ms.cacti.filter(x => x > -30);
+          if (ms.cacti.length < b) { miniScore += 10; state.coins += 2; AudioEngine.sfx.coin(); document.getElementById('modalScoreBadge').textContent = 'Score: ' + miniScore; }
+        } else if (id === '3ds') {
+          mctx.fillStyle = '#0ea5e9'; mctx.fillRect(0, 0, w, h);
+          ms.vy += 0.28; ms.y += ms.vy;
+          if (ms.y > h || ms.y < 0) return over();
+          if (ms.tick % 85 === 0) ms.pipes.push({ x: w + 20, gapY: 60 + Math.random() * (h - 160), scored: false });
+          mctx.fillStyle = '#22c55e';
+          for (const p of ms.pipes) {
+            p.x -= 3;
+            mctx.fillRect(p.x, 0, 36, p.gapY);
+            mctx.fillRect(p.x, p.gapY + 100, 36, h);
+            if (p.x < 92 && p.x + 36 > 68 && (ms.y < p.gapY + 12 || ms.y > p.gapY + 88)) return over();
+            if (!p.scored && p.x < 60) { p.scored = true; miniScore += 10; state.coins += 2; AudioEngine.sfx.coin(); document.getElementById('modalScoreBadge').textContent = 'Score: ' + miniScore; }
+          }
+          ms.pipes = ms.pipes.filter(p => p.x > -50);
+          mctx.font = '26px serif'; mctx.fillText('🥷', 66, ms.y + 8);
+        } else if (id === 'sup') {
+          mctx.fillStyle = '#0f172a'; mctx.fillRect(0, 0, w, h);
+          ms.bx += ms.vx; ms.by += ms.vy;
+          if (ms.bx < 8 || ms.bx > w - 8) ms.vx *= -1;
+          if (ms.by < 8) ms.vy *= -1;
+          if (ms.by > h - 28 && Math.abs(ms.bx - ms.px) < 42) ms.vy = -Math.abs(ms.vy);
+          if (ms.by > h) return over();
+          mctx.fillStyle = '#fde047'; mctx.fillRect(ms.px - 38, h - 22, 76, 10);
+          mctx.fillStyle = '#38bdf8'; mctx.beginPath(); mctx.arc(ms.bx, ms.by, 7, 0, Math.PI * 2); mctx.fill();
+          ms.bricks.forEach(br => {
+            if (!br.alive) return;
+            mctx.fillStyle = '#ef4444'; mctx.fillRect(br.x, br.y, br.w, br.h);
+            if (ms.bx > br.x && ms.bx < br.x + br.w && ms.by > br.y && ms.by < br.y + br.h) {
+              br.alive = false; ms.vy *= -1; miniScore += 15; state.coins += 2; AudioEngine.sfx.coin(); document.getElementById('modalScoreBadge').textContent = 'Score: ' + miniScore;
+            }
+          });
+        }
+        miniRaf = requestAnimationFrame(tick);
+      }
+      miniRaf = requestAnimationFrame(tick);
+    }
+
+    // Smartphone Texting with Fluffy & Peace
+    let activeContact = 'fluffy';
+    function switchContact(c) {
+      activeContact = c;
+      document.getElementById('ctab-fluffy').className = `flex-1 py-2 ${c === 'fluffy' ? 'bg-pink-100 text-pink-800' : 'text-slate-600'}`;
+      document.getElementById('ctab-peace').className = `flex-1 py-2 ${c === 'peace' ? 'bg-green-100 text-green-800' : 'text-slate-600'}`;
+      renderChat();
+    }
+    function renderChat() {
+      const log = document.getElementById('chatLog');
+      log.innerHTML = '';
+      (state.chats[activeContact] || []).forEach(m => {
+        const div = document.createElement('div');
+        div.className = `px-2.5 py-1.5 rounded-2xl max-w-[85%] ${m.from === 'kage' ? 'bg-indigo-600 text-white self-end' : 'bg-white border border-slate-200 self-start'}`;
+        div.textContent = m.text;
+        log.appendChild(div);
+      });
+      log.scrollTop = log.scrollHeight;
+    }
+    function sendChat(txt) {
+      if (!txt.trim()) return;
+      state.chats[activeContact].push({ from: 'kage', text: txt });
+      renderChat(); AudioEngine.sfx.click();
+      setTimeout(() => {
+        const replies = activeContact === 'fluffy'
+          ? ['Meow! That sounds super cute Kage! 🐱✨', 'Save me a piece of shawarma! 🌯', 'Your red sticky hands are so cool!']
+          : ['Peace out! Meet me at the Dammam Corniche! ✌️', 'Let’s play GTA 5 on your PS4 later! 🚗', 'Best ninja ever! 🥷💚'];
+        state.chats[activeContact].push({ from: activeContact, text: replies[Math.floor(Math.random() * replies.length)] });
+        renderChat(); saveState();
+      }, 450);
+    }
+    function sendCustomChat() {
+      const inp = document.getElementById('chatInput');
+      sendChat(inp.value); inp.value = '';
+    }
+
+    window.addEventListener('load', () => {
+      resizeMain(); updateHUD(); requestAnimationFrame(masterLoop);
+    });
+  </script>
+</body>
+</html>
